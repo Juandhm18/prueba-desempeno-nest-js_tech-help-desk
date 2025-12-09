@@ -1,143 +1,88 @@
-# TechHelpDesk — Backend API
+# Tech Help Desk API
 
-**Project:** TechHelpDesk — Technical Support Ticket Management System
-**Stack:** Node.js, NestJS, TypeORM, PostgreSQL (Supabase)
+## Description
 
----
+A RESTful API built with NestJS for managing technical support tickets. It features Role-Based Access Control (RBAC), JWT Authentication, and connects to a PostgreSQL database (Supabase).
 
-## 1. Project Overview
+## Features
 
-TechHelpDesk is a REST API designed to manage technical support tickets. It provides a structured workflow for ticket creation, assignment, and resolution, replacing manual tracking methods.
+- **Authentication**:
+  - `POST /auth/login`: Login for all users.
+  - `POST /auth/register`: Register new users.
+  - **JWT Strategy**: Secure token-based access.
 
-### Key Features
-- **Authentication**: JWT-based auth with secure password hashing (Bcrypt).
-- **RBAC (Role-Based Access Control)**:
-  - `ADMIN`: Full system control.
-  - `TECHNICIAN`: Ticket management.
-  - `CLIENT`: Ticket creation and history.
-- **Database**: PostgreSQL hosted on **Supabase**.
-- **Security**: Custom Guards and Decorators.
+- **Users Management**:
+  - CRUD operations for Users (Admin only).
+  - `GET /users/profile`: View own profile.
 
----
+- **Entities**:
+  - **Tickets**: Create, Assign, Update Status, View History.
+  - **Categories**: Taxonomies for tickets (Admin managed).
+  - **Clients**: Manage support clients.
+  - **Technicians**: Manage support staff.
 
-## 2. Installation & Setup
+- **Business Logic**:
+  - **Ticket Creation**: Validates Client and Category existence.
+  - **Status Workflow**: Enforces strict transitions (Open -> In Progress -> Resolved -> Closed).
+  - **Workload Management**: Technicians cannot have more than 5 tickets `IN_PROGRESS`.
 
-### Prerequisites
-- Node.js v18+
-- npm
-- **Supabase Account**: You will need a Supabase project for the PostgreSQL database.
+## Installation
 
-### Setup Steps
-
-1. **Clone the repository:**
-   ```bash
-   git clone <repo_url>
-   cd prueba-desempeno-nest-js_tech-help-desk
-   ```
-
-2. **Install dependencies:**
-   ```bash
-   npm install
-   ```
-
-3. **Configure Environment Variables:**
-   Create a `.env` file in the root directory. You can copy the template:
-   ```bash
-   cp .env.example .env
-   ```
-
-   **Important:** Update the `DB_URL` with your **Supabase Connection String**.
-   ```env
-   # .env example
-
-   # Server
-   PORT=3000
-
-   # Database (Supabase)
-   # Format: postgresql://[user]:[password]@[host]:[port]/[database]
-   DB_URL=postgresql://postgres.xxxxx:[YOUR_PASSWORD]@aws-0-us-west-1.pooler.supabase.com:5432/postgres
-
-   # JWT
-   JWT_SECRET=super_secret_key_change_me
-   JWT_EXPIRATION=1d
-   ```
-
-4. **Run the Project:**
-   ```bash
-   # Development
-   npm run start:dev
-   ```
-
----
-
-## 3. Code Walkthrough & Review Guide
-
-Here is a guide to help you review the core architectural components implemented in this phase.
-
-### Authentication & Roles (`/src/auth`, `/src/users`)
-
-The system uses standard **JWT strategy** for authentication.
-
-- **Entity**: `User` (`src/users/entities/user.entity.ts`)
-  - Stores user data including `role` (enum: `admin`, `technician`, `client`).
-  - Passwords are **never returned** in queries ( `select: false` in Column definition).
-
-- **Auth Service**: (`src/auth/auth.service.ts`)
-  - `validateUser()`: Checks email and verifies password hash.
-  - `login()`: Generates the JWT access token.
-
-### Custom Decorators & Guards (`/src/common`)
-
-We use custom decorators to simplify role management and keep controllers clean.
-
-- **`@Roles(...)`** (`src/common/decorators/roles.decorator.ts`)
-  - Usage: `@Roles(Role.ADMIN)`
-  - Attaches role metadata to the route handler.
-
-- **`RolesGuard`** (`src/common/guards/roles.guard.ts`)
-  - Intercepts the request.
-  - Checks if the user (parsed from JWT) has the required role.
-
-- **`@CurrentUser()`** (`src/common/decorators/current-user.decorator.ts`)
-  - Usage: `getProfile(@CurrentUser() user: User)`
-  - Extracts the `user` object directly from the request, so you don't have to use `req.user`.
-
-### Global Interceptors & Filters
-
-- **`TransformInterceptor`** (`src/common/interceptors/transform.interceptor.ts`)
-  - Wraps ALL successful responses in a standard structure:
-    ```json
-    {
-      "success": true,
-      "data": { ... },
-      "message": "Request successful"
-    }
-    ```
-
-- **`AllExceptionsFilter`** (`src/common/filters/all-exceptions.filter.ts`)
-  - Catches errors and ensures a consistent error response format.
-
----
-
-## 4. API Documentation (Swagger)
-
-The API is fully documented using Swagger.
-
-1. Start the server (`npm run start:dev`).
-2. Visit: **http://localhost:3000/api/docs**
-
-### Examples to Try
-
-- **POST /auth/login**: Get your Bearer Token.
-- **POST /users**: Register a new user.
-- **GET /users/profile**: (Requires Token) See your own profile.
-- **GET /users**: (Requires Admin Role) See all users.
-
----
-
-## 5. Testing
-
-Run unit tests with Jest:
 ```bash
-npm run test
+$ npm install
 ```
+
+## Running the app
+
+```bash
+# development
+$ npm run start
+
+# watch mode
+$ npm run start:dev
+
+# production mode
+$ npm run start:prod
+```
+
+## Seeding Data
+
+To populate the database with initial data (Admin user, default categories, sample clients/technicians):
+
+```bash
+$ npm run seed
+```
+
+## Environment Variables
+
+Create a `.env` file in the root directory:
+
+```env
+PORT=3000
+DB_URL="postgresql://postgres.[YOUR-USER]:[YOUR-PASSWORD]@aws-0-us-west-1.pooler.supabase.com:5432/postgres"
+JWT_SECRET="your_secret_key"
+JWT_EXPIRATION="1d"
+API_TITLE="Tech Help Desk API"
+API_DESCRIPTION="API for managing technical support tickets"
+API_VERSION="1.0"
+```
+
+> **Note**: Append `?sslmode=require` or ensure configurations handle SSL for Supabase if needed (Handled in `app.module.ts`).
+
+## Swagger Documentation
+
+API documentation is available at `/api/docs` when the server is running.
+
+## Code Overview
+
+- **`src/main.ts`**: Entry point. Configures Swagger, ValidationPipe, and Global Filters.
+- **`src/common/`**: Contains Guards (`RolesGuard`), Decorators (`@Roles`, `@CurrentUser`), Interceptors (`TransformInterceptor`), and Filters (`AllExceptionsFilter`).
+- **`src/auth/`**: Handles Login and Registration.
+- **`src/users/`**, **`src/tickets/`**, etc.: Feature modules with Controllers, Services, Entities, and DTOs.
+
+## Current Status
+
+- **Entities & Relations**: Implemented.
+- **CRUD**: Fully implemented for Users, Clients, Technicians, Categories.
+- **Tickets Logic**: Implemented with custom validations.
+- **Pending**: Seeders and Unit Tests are next steps.

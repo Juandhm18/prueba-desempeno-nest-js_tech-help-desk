@@ -3,8 +3,8 @@ import { Role } from '../../common/enums/role.enum';
 
 @Entity('users')
 export class User {
-    @PrimaryGeneratedColumn('uuid')
-    id: string;
+    @PrimaryGeneratedColumn('increment')
+    id: number;
 
     @Column()
     name: string;

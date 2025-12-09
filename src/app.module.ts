@@ -7,6 +7,7 @@ import { ClientsModule } from './clients/clients.module';
 import { TechniciansModule } from './technicians/technicians.module';
 import { TicketsModule } from './tickets/tickets.module';
 import { UsersModule } from './users/users.module';
+import { SeedModule } from './seed/seed.module';
 
 @Module({
   imports: [
@@ -19,7 +20,7 @@ import { UsersModule } from './users/users.module';
         type: 'postgres',
         url: configService.get<string>('DB_URL'),
         autoLoadEntities: true,
-        synchronize: true, 
+        synchronize: true,
         ssl: { rejectUnauthorized: false }, // Required for Supabase connection
       }),
       inject: [ConfigService],
@@ -30,6 +31,7 @@ import { UsersModule } from './users/users.module';
     TechniciansModule,
     TicketsModule,
     UsersModule,
+    SeedModule,
   ],
   controllers: [],
   providers: [],

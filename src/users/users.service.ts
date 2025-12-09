@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from './entities/user.entity';
@@ -13,12 +13,19 @@ export class UsersService {
     ) { }
 
     async create(createUserDto: CreateUserDto): Promise<User> {
-        const hashedPassword = await bcrypt.hash(createUserDto.password, 10);
-        const user = this.userRepository.create({
-            ...createUserDto,
-            password: hashedPassword,
-        });
-        return await this.userRepository.save(user);
+        try {
+            const hashedPassword = await bcrypt.hash(createUserDto.password, 10);
+            const user: User = this.userRepository.create({
+                ...createUserDto,
+                password: hashedPassword,
+            });
+            return await this.userRepository.save(user);
+        } catch (error) {
+            if (error.code === '23505') { // Postgres duplicate key error code
+                throw new ConflictException('Email already exists');
+            }
+            throw error;
+        }
     }
 
     async findOneByEmail(email: string): Promise<User | null> {
@@ -28,7 +35,7 @@ export class UsersService {
         });
     }
 
-    async findOne(id: string): Promise<User> {
+    async findOne(id: number): Promise<User> {
         const user = await this.userRepository.findOneBy({ id });
         if (!user) {
             throw new NotFoundException(`User with ID ${id} not found`);
@@ -40,5 +47,17 @@ export class UsersService {
         return await this.userRepository.find();
     }
 
-    // Add update and remove methods as needed for full CRUD
+    async update(id: number, updateUserDto: any): Promise<User> {
+        const user = await this.findOne(id);
+        if (updateUserDto.password) {
+            updateUserDto.password = await bcrypt.hash(updateUserDto.password, 10);
+        }
+        this.userRepository.merge(user, updateUserDto);
+        return await this.userRepository.save(user);
+    }
+
+    async remove(id: number): Promise<void> {
+        const user = await this.findOne(id);
+        await this.userRepository.remove(user);
+    }
 }
