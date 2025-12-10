@@ -1,88 +1,88 @@
 # Tech Help Desk API
 
+## Github Link
+https://github.com/Juandhm18/prueba-desempeno-nest-js_tech-help-desk
+
 ## Description
 
-A RESTful API built with NestJS for managing technical support tickets. It features Role-Based Access Control (RBAC), JWT Authentication, and connects to a PostgreSQL database (Supabase).
+A RESTful API built with NestJS for managing technical support tickets. It features Role-Based Access Control (RBAC), JWT Authentication, and connects to a PostgreSQL database (Supabase). This project is fully documented with Swagger and includes unit tests for core services.
 
-## Features
+## User Structure & Roles
 
-- **Authentication**:
-  - `POST /auth/login`: Login for all users.
-  - `POST /auth/register`: Register new users.
-  - **JWT Strategy**: Secure token-based access.
+The system uses RBAC with three distinct roles:
 
-- **Users Management**:
-  - CRUD operations for Users (Admin only).
-  - `GET /users/profile`: View own profile.
+1.  **ADMIN** (`role: 'ADMIN'`):
+    *   Full access to everything.
+    *   Can create/edit/delete Technicians, Clients, and Categories.
+    *   Can assign tickets to technicians.
+2.  **TECHNICIAN** (`role: 'TECHNICIAN'`):
+    *   Can view tickets assigned to them.
+    *   Can update ticket status (`OPEN` -> `IN_PROGRESS` -> `RESOLVED`).
+    *   **Restriction**: Cannot have more than 5 tickets `IN_PROGRESS` at once.
+3.  **CLIENT** (`role: 'CLIENT'`):
+    *   Can create new tickets.
+    *   Can view their own ticket history.
 
-- **Entities**:
-  - **Tickets**: Create, Assign, Update Status, View History.
-  - **Categories**: Taxonomies for tickets (Admin managed).
-  - **Clients**: Manage support clients.
-  - **Technicians**: Manage support staff.
+## Key Endpoints
 
-- **Business Logic**:
-  - **Ticket Creation**: Validates Client and Category existence.
-  - **Status Workflow**: Enforces strict transitions (Open -> In Progress -> Resolved -> Closed).
-  - **Workload Management**: Technicians cannot have more than 5 tickets `IN_PROGRESS`.
+Here are some examples of how to consume the API. Full documentation is available in Swagger.
 
-## Installation
+### 1. Authentication
+*   **Register (Client)**: `POST /auth/register`
+    ```json
+    { "name": "Juan", "email": "juan@test.com", "password": "123", "role": "CLIENT" }
+    ```
+*   **Login**: `POST /auth/login`
+    ```json
+    { "email": "juan@test.com", "password": "123" }
+    ```
+    *Returns*: `{ "access_token": "..." }`
+
+### 2. Tickets
+*   **Create Ticket (Client)**: `POST /tickets`
+    ```json
+    { "title": "PC Slow", "priority": 10, "categoryId": 1 }
+    ```
+*   **Update Status (Technician)**: `PATCH /tickets/:id/status`
+    ```json
+    { "status": "IN_PROGRESS" }
+    ```
+*   **Assign Ticket (Admin)**: `PATCH /tickets/:id/assign`
+    ```json
+    { "technicianId": 2 }
+    ```
+
+## Installation & Running
 
 ```bash
 $ npm install
-```
 
-## Running the app
-
-```bash
-# development
-$ npm run start
-
-# watch mode
+# Development
 $ npm run start:dev
 
-# production mode
-$ npm run start:prod
+# Run Tests
+$ npm run test
 ```
 
 ## Seeding Data
 
-To populate the database with initial data (Admin user, default categories, sample clients/technicians):
+To populate the database with initial data (Admin user, Categories, etc.):
 
 ```bash
 $ npm run seed
 ```
 
-## Environment Variables
-
-Create a `.env` file in the root directory:
-
-```env
-PORT=3000
-DB_URL="postgresql://postgres.[YOUR-USER]:[YOUR-PASSWORD]@aws-0-us-west-1.pooler.supabase.com:5432/postgres"
-JWT_SECRET="your_secret_key"
-JWT_EXPIRATION="1d"
-API_TITLE="Tech Help Desk API"
-API_DESCRIPTION="API for managing technical support tickets"
-API_VERSION="1.0"
-```
-
-> **Note**: Append `?sslmode=require` or ensure configurations handle SSL for Supabase if needed (Handled in `app.module.ts`).
+This will create:
+*   **Admin**: `admin@techhelp.com` / `adminPassword123`
+*   **Categories**: Hardware, Software, Network, Peripherals.
 
 ## Swagger Documentation
 
-API documentation is available at `/api/docs` when the server is running.
+API documentation is available at `/api/docs`.
+**Note**: To use protected endpoints in Swagger:
+1.  Login to get the token.
+2.  Click **Authorize** (Lock icon).
+3.  Paste the token in the `access-token` field.
 
-## Code Overview
-
-- **`src/main.ts`**: Entry point. Configures Swagger, ValidationPipe, and Global Filters.
-- **`src/common/`**: Contains Guards (`RolesGuard`), Decorators (`@Roles`, `@CurrentUser`), Interceptors (`TransformInterceptor`), and Filters (`AllExceptionsFilter`).
-- **`src/auth/`**: Handles Login and Registration.
-- **`src/users/`**, **`src/tickets/`**, etc.: Feature modules with Controllers, Services, Entities, and DTOs.
-
-## Current Status
-
-- **Entities & Relations**: Implemented.
-- **CRUD**: Fully implemented for Users, Clients, Technicians, Categories.
-- **Tickets Logic**: Implemented with custom validations.
-- **Pending**: Seeders and Unit Tests are next steps.
+## Created by Juan Diego Hernandez Martinez
+## Ubuntu

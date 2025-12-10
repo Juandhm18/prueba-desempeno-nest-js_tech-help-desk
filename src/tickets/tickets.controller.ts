@@ -18,7 +18,7 @@ export class TicketsController {
     constructor(private readonly ticketsService: TicketsService) { }
 
     @Post()
-    @Roles(Role.CLIENT)
+    @Roles(Role.CLIENT, Role.ADMIN)
     create(@Body() createTicketDto: CreateTicketDto) {
         return this.ticketsService.create(createTicketDto);
     }
@@ -36,7 +36,7 @@ export class TicketsController {
     }
 
     @Patch(':id/status')
-    @Roles(Role.TECHNICIAN)
+    @Roles(Role.TECHNICIAN, Role.ADMIN)
     updateStatus(
         @Param('id') id: number,
         @Body() updateTicketStatusDto: UpdateTicketStatusDto,
